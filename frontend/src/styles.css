@@ -1,0 +1,213 @@
+/* Газпром нефть - корпоративные цвета */
+:root { 
+  --gpn-blue: #003d6b;
+  --gpn-light-blue: #0066cc;
+  --gpn-orange: #ff6600;
+  --gpn-light: #f0f6ff;
+  --gpn-gray: #f5f5f5;
+  --gpn-dark-gray: #333333;
+  --gpn-text: #1a1a1a;
+  --chart-blue: #003d6b;
+  --chart-orange: #ff6600;
+  --chart-green: #00aa44;
+  --chart-red: #cc3333;
+}
+
+body { 
+  margin: 0; 
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: var(--gpn-gray);
+  color: var(--gpn-text);
+  line-height: 1.5;
+}
+
+.topbar { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  background: linear-gradient(135deg, var(--gpn-blue) 0%, var(--gpn-light-blue) 100%);
+  color: #fff; 
+  padding: 12px 20px;
+  box-shadow: 0 2px 8px rgba(0, 61, 107, 0.15);
+}
+
+.brand { 
+  font-weight: 700; 
+  font-size: 1.2em;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.lang select {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.tabs { 
+  display: flex; 
+  gap: 4px; 
+  padding: 8px 20px; 
+  background: var(--gpn-light);
+  border-bottom: 2px solid var(--gpn-blue);
+  overflow-x: auto;
+}
+
+.tabs a { 
+  text-decoration: none; 
+  color: var(--gpn-blue); 
+  padding: 8px 16px; 
+  border-radius: 8px 8px 0 0;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.tabs a:hover {
+  background: rgba(0, 61, 107, 0.05);
+  color: var(--gpn-blue);
+}
+
+.tabs a.active { 
+  background: #fff; 
+  border: 1px solid var(--gpn-blue);
+  border-bottom: 1px solid #fff;
+  color: var(--gpn-blue);
+  font-weight: 600;
+}
+
+.container { 
+  display: flex; 
+  flex-direction: column; 
+  min-height: 100vh;
+  background: var(--gpn-gray);
+}
+
+main { 
+  flex: 1; 
+  padding: 20px;
+  background: white;
+  margin: 0 20px 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 61, 107, 0.08);
+}
+
+.page h2 { 
+  margin: 0 0 16px; 
+  color: var(--gpn-blue);
+  font-size: 1.5em;
+  font-weight: 600;
+}
+
+/* Карточки для процесса */
+.process-stage {
+  background: var(--gpn-light);
+  border: 2px solid var(--gpn-blue);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 2px 8px rgba(0, 61, 107, 0.1);
+}
+
+.process-stage h3 {
+  color: var(--gpn-blue);
+  margin: 0 0 12px;
+  font-weight: 600;
+  font-size: 1.1em;
+}
+
+.process-item {
+  background: #fff;
+  border: 1px solid rgba(0, 61, 107, 0.2);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 4px rgba(0, 61, 107, 0.05);
+  transition: all 0.2s ease;
+}
+
+.process-item:hover {
+  box-shadow: 0 2px 8px rgba(0, 61, 107, 0.15);
+  transform: translateY(-1px);
+}
+
+/* Стили для графиков */
+.chart-container {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 61, 107, 0.08);
+  border: 1px solid rgba(0, 61, 107, 0.1);
+}
+
+.chart-title {
+  color: var(--gpn-blue);
+  font-weight: 600;
+  margin-bottom: 12px;
+  font-size: 1.1em;
+}
+
+/* Метрики */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.metric-card {
+  background: linear-gradient(135deg, var(--gpn-blue) 0%, var(--gpn-light-blue) 100%);
+  color: white;
+  padding: 16px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 61, 107, 0.15);
+}
+
+.metric-value {
+  font-size: 1.8em;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.metric-label {
+  font-size: 0.9em;
+  opacity: 0.9;
+}
+
+/* Кнопки и селекты */
+select, button {
+  background: white;
+  border: 1px solid var(--gpn-blue);
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--gpn-blue);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+select:hover, button:hover {
+  background: var(--gpn-light);
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+  main {
+    margin: 0 10px 10px;
+    padding: 15px;
+  }
+  
+  .tabs {
+    padding: 8px 10px;
+  }
+  
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+

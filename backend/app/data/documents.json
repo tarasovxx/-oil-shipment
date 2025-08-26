@@ -1,0 +1,30 @@
+{
+  "ttn": {
+    "template": "v1",
+    "available": true
+  },
+  "quality_passport": {
+    "template": "v1",
+    "available": true
+  },
+  "archive": {
+    "count": 3,
+    "items": [
+      {
+        "id": "doc-001",
+        "type": "ttn",
+        "date": "2025-08-01"
+      },
+      {
+        "id": "doc-002",
+        "type": "passport",
+        "date": "2025-08-05"
+      },
+      {
+        "id": "doc-003",
+        "type": "ttn",
+        "date": "2025-08-10"
+      }
+    ]
+  }
+}

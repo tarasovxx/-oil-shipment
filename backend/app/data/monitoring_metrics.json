@@ -1,0 +1,11 @@
+{
+  "cpu_load": 0.37,
+  "ram_usage": 0.64,
+  "network_in_mbps": 18.2,
+  "network_out_mbps": 11.9,
+  "services": {
+    "api": "up",
+    "db": "up",
+    "plc": "up"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "stages": [
+    {
+      "id": "request",
+      "name_ru": "Заявка",
+      "name_en": "Request"
+    },
+    {
+      "id": "gate",
+      "name_ru": "Пропуск",
+      "name_en": "Gate pass"
+    },
+    {
+      "id": "scale",
+      "name_ru": "Весы",
+      "name_en": "Weighing"
+    },
+    {
+      "id": "loading",
+      "name_ru": "Налив",
+      "name_en": "Loading"
+    },
+    {
+      "id": "paperwork",
+      "name_ru": "Оформление",
+      "name_en": "Paperwork"
+    },
+    {
+      "id": "exit",
+      "name_ru": "Выезд",
+      "name_en": "Exit"
+    }
+  ]
+}

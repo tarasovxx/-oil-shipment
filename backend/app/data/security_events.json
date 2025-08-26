@@ -1,0 +1,28 @@
+{
+  "siem": [
+    {
+      "id": "e-200",
+      "event": "login_failed",
+      "source": "vpn",
+      "count": 12
+    },
+    {
+      "id": "e-201",
+      "event": "policy_violation",
+      "source": "ngfw",
+      "count": 3
+    }
+  ],
+  "ngfw": [
+    {
+      "id": "f-300",
+      "action": "block",
+      "ip": "10.2.3.4"
+    },
+    {
+      "id": "f-301",
+      "action": "allow",
+      "ip": "10.2.3.55"
+    }
+  ]
+}

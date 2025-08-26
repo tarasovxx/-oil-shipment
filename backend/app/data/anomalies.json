@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "id": "a-100",
+      "type": "metric",
+      "model": "AutoEncoder",
+      "severity": "high",
+      "probability": 0.89,
+      "source": "Zabbix",
+      "hint_ru": "Проверьте сеть между PLC и сервером",
+      "hint_en": "Check network between PLC and server"
+    },
+    {
+      "id": "a-101",
+      "type": "cv",
+      "model": "CV",
+      "severity": "medium",
+      "probability": 0.77,
+      "source": "CCTV",
+      "hint_ru": "Оператор отсутствует на посту",
+      "hint_en": "Operator absent at the post"
+    }
+  ]
+}
