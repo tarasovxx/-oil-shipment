@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid, BarChart, Bar, PieChart, Pie, Cell } from 'recharts'
 
 type NetworkNode = {
@@ -38,6 +38,23 @@ export default function TopologyPage() {
 	const [connections, setConnections] = useState<NetworkConnection[]>([])
 	const [selectedNode, setSelectedNode] = useState<NetworkNode | null>(null)
 	const [selectedZone, setSelectedZone] = useState<string>('all')
+	const containerRef = useRef<HTMLDivElement>(null)
+	const BASE_WIDTH = 1000
+	const BASE_HEIGHT = 600
+	const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({ width: BASE_WIDTH, height: BASE_HEIGHT })
+
+	useEffect(() => {
+		if (!containerRef.current) return
+		const el = containerRef.current
+		const ro = new ResizeObserver((entries) => {
+			for (const entry of entries) {
+				const cr = entry.contentRect
+				setCanvasSize({ width: cr.width, height: cr.height })
+			}
+		})
+		ro.observe(el)
+		return () => ro.disconnect()
+	}, [])
 
 	useEffect(() => {
 		// Генерация сетевой топологии
@@ -168,6 +185,13 @@ export default function TopologyPage() {
 		connections: node.connections
 	}))
 
+	const scaleX = canvasSize.width / BASE_WIDTH
+	const scaleY = canvasSize.height / BASE_HEIGHT
+	const scale = Math.min(scaleX, scaleY)
+	const mapX = (x: number) => x * scaleX
+	const mapY = (y: number) => y * scaleY
+	const nodeDiameter = Math.max(44, Math.min(80, 60 * scale))
+
 	return (
 		<div>
 			<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
@@ -219,9 +243,9 @@ export default function TopologyPage() {
 						🔒 РЕЖИМ ИЗОЛЯЦИИ АКТИВЕН
 					</div>
 				</div>
-				<div style={{ 
+				<div ref={containerRef} style={{ 
 					width: '100%', 
-					height: '600px', 
+					height: `${700}px`, 
 					position: 'relative',
 					background: 'linear-gradient(135deg, #f0f6ff 0%, #e6f0fa 100%)',
 					border: '2px solid var(--gpn-blue)',
@@ -240,10 +264,10 @@ export default function TopologyPage() {
 						{/* DMZ зона */}
 						<div style={{
 							position: 'absolute',
-							top: '20px',
+							top: `${20 * scaleY}px`,
 							left: '35%',
 							right: '35%',
-							height: '180px',
+							height: `${180 * scaleY}px`,
 							background: 'rgba(255, 235, 59, 0.2)',
 							border: '2px dashed #ffeb3b',
 							borderRadius: '8px',
@@ -261,10 +285,10 @@ export default function TopologyPage() {
 						{/* Внутренняя сеть */}
 						<div style={{
 							position: 'absolute',
-							top: '220px',
+							top: `${220 * scaleY}px`,
 							left: '30%',
 							right: '30%',
-							height: '80px',
+							height: `${80 * scaleY}px`,
 							background: 'rgba(76, 175, 80, 0.2)',
 							border: '2px dashed #4caf50',
 							borderRadius: '8px',
@@ -282,10 +306,10 @@ export default function TopologyPage() {
 						{/* Защищенная зона */}
 						<div style={{
 							position: 'absolute',
-							top: '320px',
+							top: `${320 * scaleY}px`,
 							left: '8%',
 							right: '8%',
-							bottom: '15px',
+							bottom: `${15 * scaleY}px`,
 							background: 'rgba(33, 150, 243, 0.2)',
 							border: '2px dashed #2196f3',
 							borderRadius: '8px',
@@ -311,10 +335,10 @@ export default function TopologyPage() {
 							return (
 								<line
 									key={index}
-									x1={sourceNode.location.x}
-									y1={sourceNode.location.y}
-									x2={targetNode.location.x}
-									y2={targetNode.location.y}
+									x1={mapX(sourceNode.location.x)}
+									y1={mapY(sourceNode.location.y)}
+									x2={mapX(targetNode.location.x)}
+									y2={mapY(targetNode.location.y)}
 									stroke={getConnectionColor(conn)}
 									strokeWidth={conn.status === 'blocked' ? 4 : 2}
 									strokeDasharray={conn.status === 'blocked' ? '10,5' : 'none'}
@@ -330,10 +354,10 @@ export default function TopologyPage() {
 							key={node.id}
 							style={{
 								position: 'absolute',
-								left: node.location.x - 30,
-								top: node.location.y - 30,
-								width: 60,
-								height: 60,
+								left: mapX(node.location.x) - nodeDiameter / 2,
+								top: mapY(node.location.y) - nodeDiameter / 2,
+								width: nodeDiameter,
+								height: nodeDiameter,
 								background: getNodeColor(node),
 								border: `3px solid ${selectedNode?.id === node.id ? 'var(--gpn-orange)' : 'white'}`,
 								borderRadius: '50%',
@@ -344,7 +368,7 @@ export default function TopologyPage() {
 								cursor: 'pointer',
 								boxShadow: '0 4px 8px rgba(0,0,0,0.3)',
 								transition: 'all 0.2s ease',
-								fontSize: '20px'
+								fontSize: `${Math.max(14, Math.min(22, 20 * scale))}px`
 							}}
 							onClick={() => setSelectedNode(selectedNode?.id === node.id ? null : node)}
 							onMouseEnter={(e) => {
@@ -357,7 +381,7 @@ export default function TopologyPage() {
 							{getNodeIcon(node.type)}
 							<div style={{
 								position: 'absolute',
-								top: '65px',
+								top: `${nodeDiameter + 5}px`,
 								fontSize: '0.7em',
 								fontWeight: 600,
 								color: 'var(--gpn-blue)',
