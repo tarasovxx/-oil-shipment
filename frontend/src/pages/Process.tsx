@@ -28,21 +28,58 @@ export default function ProcessPage() {
 
 	useEffect(() => {
 		let socket: WebSocket | null = null
+		let reconnectAttempts = 0
+		const maxReconnectAttempts = 5
+		
 		const connect = () => {
-			const url = api.replace('http', 'ws') + '/api/v1/ws/process'
-			socket = new WebSocket(url)
-			socket.onmessage = (ev) => {
-				try {
-					const data = JSON.parse(ev.data)
-					setGroups(data.stages || {})
-				} catch {}
-			}
-			socket.onclose = () => {
-				setTimeout(connect, 1000)
+			try {
+				const url = api.replace('http', 'ws') + '/api/v1/ws/process'
+				console.log('Connecting to WebSocket:', url)
+				socket = new WebSocket(url)
+				
+				socket.onopen = () => {
+					console.log('WebSocket connected')
+					reconnectAttempts = 0 // Reset on successful connection
+				}
+				
+				socket.onmessage = (ev) => {
+					try {
+						const data = JSON.parse(ev.data)
+						setGroups(data.stages || {})
+					} catch (error) {
+						console.error('Failed to parse WebSocket message:', error)
+					}
+				}
+				
+				socket.onerror = (error) => {
+					console.error('WebSocket error:', error)
+				}
+				
+				socket.onclose = (ev) => {
+					console.log('WebSocket closed:', ev.code, ev.reason)
+					socket = null
+					
+					// Exponential backoff for reconnection
+					if (reconnectAttempts < maxReconnectAttempts) {
+						const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000)
+						console.log(`Reconnecting in ${delay}ms (attempt ${reconnectAttempts + 1}/${maxReconnectAttempts})`)
+						setTimeout(connect, delay)
+						reconnectAttempts++
+					} else {
+						console.error('Max reconnection attempts reached')
+					}
+				}
+			} catch (error) {
+				console.error('Failed to create WebSocket connection:', error)
 			}
 		}
+		
 		connect()
-		return () => { socket?.close() }
+		return () => { 
+			if (socket) {
+				socket.close(1000, 'Component unmounting')
+			}
+		}
 	}, [api])
 
 	// Автоматически переключаемся в компактный режим если слишком много машин

@@ -43,53 +43,55 @@ export default function TopologyPage() {
 		// Генерация сетевой топологии
 		const generateNodes = (): NetworkNode[] => {
 			return [
-				// Internet и шлюз
-				{ id: 'internet', name: 'Internet', type: 'router', status: 'offline', cpu: 0, memory: 0, network_in: 0, network_out: 0, connections: 0, security_level: 'low', location: { x: 500, y: 50 }, zone: 'dmz' },
-				{ id: 'firewall', name: 'Firewall', type: 'firewall', status: 'online', cpu: 25, memory: 40, network_in: 1200, network_out: 800, connections: 450, security_level: 'critical', location: { x: 500, y: 120 }, zone: 'dmz' },
+				// DMZ зона (верх схемы): y: 50-170
+				{ id: 'internet', name: 'Internet', type: 'router', status: 'offline', cpu: 0, memory: 0, network_in: 0, network_out: 0, connections: 0, security_level: 'low', location: { x: 500, y: 70 }, zone: 'dmz' },
+				{ id: 'firewall', name: 'Firewall', type: 'firewall', status: 'online', cpu: 25, memory: 40, network_in: 1200, network_out: 800, connections: 450, security_level: 'critical', location: { x: 520, y: 120 }, zone: 'dmz' },
+				{ id: 'loadbalancer', name: 'Load Balancer', type: 'loadbalancer', status: 'online', cpu: 45, memory: 60, network_in: 2500, network_out: 2200, connections: 180, security_level: 'high', location: { x: 500, y: 170 }, zone: 'dmz' },
 				
-				// Load Balancer
-				{ id: 'loadbalancer', name: 'Load Balancer', type: 'loadbalancer', status: 'online', cpu: 45, memory: 60, network_in: 2500, network_out: 2200, connections: 180, security_level: 'high', location: { x: 500, y: 200 }, zone: 'dmz' },
+				// Внутренняя сеть (середина схемы): y: 220-300
+				{ id: 'switch01', name: 'Core Switch', type: 'switch', status: 'online', cpu: 15, memory: 30, network_in: 5000, network_out: 5000, connections: 500, security_level: 'medium', location: { x: 500, y: 260 }, zone: 'internal' },
+				{ id: 'web01', name: 'WEB-01', type: 'server', status: 'isolated', cpu: 65, memory: 75, network_in: 800, network_out: 1200, connections: 120, security_level: 'high', location: { x: 380, y: 260 }, zone: 'internal' },
+				{ id: 'web02', name: 'WEB-02', type: 'server', status: 'isolated', cpu: 55, memory: 68, network_in: 750, network_out: 1100, connections: 110, security_level: 'high', location: { x: 620, y: 260 }, zone: 'internal' },
 				
-				// Web серверы
-				{ id: 'web01', name: 'WEB-01', type: 'server', status: 'isolated', cpu: 65, memory: 75, network_in: 800, network_out: 1200, connections: 120, security_level: 'high', location: { x: 350, y: 300 }, zone: 'internal' },
-				{ id: 'web02', name: 'WEB-02', type: 'server', status: 'isolated', cpu: 55, memory: 68, network_in: 750, network_out: 1100, connections: 110, security_level: 'high', location: { x: 650, y: 300 }, zone: 'internal' },
-				
-				// App серверы
-				{ id: 'app01', name: 'APP-01', type: 'server', status: 'isolated', cpu: 70, memory: 80, network_in: 600, network_out: 900, connections: 85, security_level: 'high', location: { x: 200, y: 400 }, zone: 'internal' },
-				{ id: 'app02', name: 'APP-02', type: 'server', status: 'isolated', cpu: 72, memory: 82, network_in: 620, network_out: 920, connections: 88, security_level: 'high', location: { x: 800, y: 400 }, zone: 'internal' },
-				
-				// Базы данных
-				{ id: 'db01', name: 'DB-01', type: 'database', status: 'isolated', cpu: 45, memory: 90, network_in: 400, network_out: 300, connections: 25, security_level: 'critical', location: { x: 300, y: 500 }, zone: 'secure' },
-				{ id: 'db02', name: 'DB-02', type: 'database', status: 'isolated', cpu: 48, memory: 88, network_in: 420, network_out: 320, connections: 28, security_level: 'critical', location: { x: 700, y: 500 }, zone: 'secure' },
-				
-				// Мониторинг и безопасность
-				{ id: 'monitoring', name: 'Monitoring-01', type: 'monitoring', status: 'online', cpu: 35, memory: 55, network_in: 200, network_out: 150, connections: 50, security_level: 'high', location: { x: 100, y: 200 }, zone: 'secure' },
-				{ id: 'security', name: 'Security-01', type: 'security', status: 'online', cpu: 40, memory: 65, network_in: 300, network_out: 250, connections: 75, security_level: 'critical', location: { x: 900, y: 200 }, zone: 'secure' },
-				
-				// Сетевое оборудование
-				{ id: 'switch01', name: 'Core Switch', type: 'switch', status: 'online', cpu: 15, memory: 30, network_in: 5000, network_out: 5000, connections: 500, security_level: 'medium', location: { x: 500, y: 350 }, zone: 'internal' },
+				// Защищенная зона (низ схемы): y: 350-550
+				{ id: 'monitoring', name: 'Monitoring-01', type: 'monitoring', status: 'online', cpu: 35, memory: 55, network_in: 200, network_out: 150, connections: 50, security_level: 'high', location: { x: 120, y: 380 }, zone: 'secure' },
+				{ id: 'security', name: 'Security-01', type: 'security', status: 'online', cpu: 40, memory: 65, network_in: 300, network_out: 250, connections: 75, security_level: 'critical', location: { x: 880, y: 380 }, zone: 'secure' },
+				{ id: 'app01', name: 'APP-01', type: 'server', status: 'isolated', cpu: 70, memory: 80, network_in: 600, network_out: 900, connections: 85, security_level: 'high', location: { x: 280, y: 440 }, zone: 'secure' },
+				{ id: 'app02', name: 'APP-02', type: 'server', status: 'isolated', cpu: 72, memory: 82, network_in: 620, network_out: 920, connections: 88, security_level: 'high', location: { x: 720, y: 440 }, zone: 'secure' },
+				{ id: 'db01', name: 'DB-01', type: 'database', status: 'isolated', cpu: 45, memory: 90, network_in: 400, network_out: 300, connections: 25, security_level: 'critical', location: { x: 380, y: 520 }, zone: 'secure' },
+				{ id: 'db02', name: 'DB-02', type: 'database', status: 'isolated', cpu: 48, memory: 88, network_in: 420, network_out: 320, connections: 28, security_level: 'critical', location: { x: 620, y: 520 }, zone: 'secure' },
 			]
 		}
 
 		const generateConnections = (): NetworkConnection[] => {
 			return [
-				// Основные соединения
+				// Заблокированное соединение с интернетом (режим изоляции)
 				{ source: 'internet', target: 'firewall', bandwidth: 1000, latency: 5, status: 'blocked', security: 'encrypted' },
-				{ source: 'firewall', target: 'loadbalancer', bandwidth: 10000, latency: 1, status: 'active', security: 'encrypted' },
-				{ source: 'loadbalancer', target: 'web01', bandwidth: 1000, latency: 2, status: 'active', security: 'encrypted' },
-				{ source: 'loadbalancer', target: 'web02', bandwidth: 1000, latency: 2, status: 'active', security: 'encrypted' },
-				{ source: 'web01', target: 'app01', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
-				{ source: 'web02', target: 'app02', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
-				{ source: 'app01', target: 'db01', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
-				{ source: 'app02', target: 'db02', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
 				
-				// Мониторинг и безопасность
-				{ source: 'monitoring', target: 'switch01', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
-				{ source: 'security', target: 'switch01', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
+				// Соединения в DMZ зоне
+				{ source: 'firewall', target: 'loadbalancer', bandwidth: 10000, latency: 1, status: 'active', security: 'encrypted' },
+				{ source: 'loadbalancer', target: 'switch01', bandwidth: 10000, latency: 1, status: 'active', security: 'encrypted' },
+				
+				// Соединения внутренней сети
 				{ source: 'switch01', target: 'web01', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
 				{ source: 'switch01', target: 'web02', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
-				{ source: 'switch01', target: 'app01', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
-				{ source: 'switch01', target: 'app02', bandwidth: 1000, latency: 1, status: 'active', security: 'encrypted' },
+				
+				// Соединения между внутренней и защищенной зонами (VPN туннели)
+				{ source: 'web01', target: 'app01', bandwidth: 1000, latency: 2, status: 'active', security: 'vpn' },
+				{ source: 'web02', target: 'app02', bandwidth: 1000, latency: 2, status: 'active', security: 'vpn' },
+				
+				// Соединения в защищенной зоне
+				{ source: 'app01', target: 'db01', bandwidth: 1000, latency: 1, status: 'active', security: 'vpn' },
+				{ source: 'app02', target: 'db02', bandwidth: 1000, latency: 1, status: 'active', security: 'vpn' },
+				
+				// Мониторинг и безопасность (изолированные соединения)
+				{ source: 'monitoring', target: 'web01', bandwidth: 500, latency: 1, status: 'active', security: 'vpn' },
+				{ source: 'monitoring', target: 'app01', bandwidth: 500, latency: 1, status: 'active', security: 'vpn' },
+				{ source: 'security', target: 'web02', bandwidth: 500, latency: 1, status: 'active', security: 'vpn' },
+				{ source: 'security', target: 'app02', bandwidth: 500, latency: 1, status: 'active', security: 'vpn' },
+				
+				// Репликация баз данных
+				{ source: 'db01', target: 'db02', bandwidth: 1000, latency: 1, status: 'active', security: 'vpn' },
 			]
 		}
 
@@ -200,7 +202,23 @@ export default function TopologyPage() {
 
 			{/* Основная топология */}
 			<div className="chart-container" style={{ marginBottom: 20 }}>
-				<h3 className="chart-title">Схема сети (режим изоляции)</h3>
+				<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+					<h3 className="chart-title">Схема сети (режим изоляции)</h3>
+					<div style={{
+						display: 'flex',
+						alignItems: 'center',
+						gap: 8,
+						padding: '6px 12px',
+						background: 'rgba(244, 67, 54, 0.1)',
+						border: '1px solid #f44336',
+						borderRadius: '4px',
+						fontSize: '0.85em',
+						fontWeight: 600,
+						color: '#f44336'
+					}}>
+						🔒 РЕЖИМ ИЗОЛЯЦИИ АКТИВЕН
+					</div>
+				</div>
 				<div style={{ 
 					width: '100%', 
 					height: '600px', 
@@ -222,10 +240,10 @@ export default function TopologyPage() {
 						{/* DMZ зона */}
 						<div style={{
 							position: 'absolute',
-							top: 0,
-							left: '40%',
-							right: '40%',
-							height: '150px',
+							top: '20px',
+							left: '35%',
+							right: '35%',
+							height: '180px',
 							background: 'rgba(255, 235, 59, 0.2)',
 							border: '2px dashed #ffeb3b',
 							borderRadius: '8px',
@@ -243,10 +261,10 @@ export default function TopologyPage() {
 						{/* Внутренняя сеть */}
 						<div style={{
 							position: 'absolute',
-							top: '170px',
-							left: '20%',
-							right: '20%',
-							height: '200px',
+							top: '220px',
+							left: '30%',
+							right: '30%',
+							height: '80px',
 							background: 'rgba(76, 175, 80, 0.2)',
 							border: '2px dashed #4caf50',
 							borderRadius: '8px',
@@ -264,10 +282,10 @@ export default function TopologyPage() {
 						{/* Защищенная зона */}
 						<div style={{
 							position: 'absolute',
-							top: '390px',
-							left: '10%',
-							right: '10%',
-							bottom: '20px',
+							top: '320px',
+							left: '8%',
+							right: '8%',
+							bottom: '15px',
 							background: 'rgba(33, 150, 243, 0.2)',
 							border: '2px dashed #2196f3',
 							borderRadius: '8px',
@@ -353,6 +371,38 @@ export default function TopologyPage() {
 							</div>
 						</div>
 					))}
+				</div>
+				
+				{/* Легенда режима изоляции */}
+				<div style={{
+					marginTop: 15,
+					padding: 12,
+					background: 'rgba(255, 255, 255, 0.9)',
+					border: '1px solid #ddd',
+					borderRadius: '6px',
+					fontSize: '0.8em'
+				}}>
+					<div style={{ fontWeight: 600, marginBottom: 8, color: 'var(--gpn-blue)' }}>
+						Легенда режима изоляции:
+					</div>
+					<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
+						<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+							<div style={{ width: 20, height: 3, background: '#f44336' }}></div>
+							<span>Заблокированное соединение</span>
+						</div>
+						<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+							<div style={{ width: 20, height: 3, background: '#4caf50' }}></div>
+							<span>Активное локальное соединение</span>
+						</div>
+						<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+							<div style={{ width: 20, height: 3, background: '#2196f3' }}></div>
+							<span>VPN туннель</span>
+						</div>
+						<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+							<div style={{ width: 15, height: 15, background: '#f44336', borderRadius: '50%' }}></div>
+							<span>Изолированный узел</span>
+						</div>
+					</div>
 				</div>
 			</div>
 

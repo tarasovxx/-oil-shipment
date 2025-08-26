@@ -7,12 +7,19 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     env: str = "dev"
     allowed_origins: str = "*"  # comma-separated
+    debug: bool = False
 
+    # Database settings
     postgres_host: str = "db"
     postgres_port: int = 5432
     postgres_user: str = "appuser"
     postgres_password: str = "apppassword"
     postgres_db: str = "appdb"
+    
+    # Connection pool settings
+    postgres_pool_size: int = 10
+    postgres_max_overflow: int = 20
+    postgres_pool_timeout: int = 30
 
     class Config:
         env_prefix = "APP_"

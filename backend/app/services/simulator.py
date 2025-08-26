@@ -7,9 +7,14 @@ from threading import Thread, Event
 from typing import Callable, Optional
 
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.db import SessionLocal
+from app.core.logging import get_logger
+from app.core.exceptions import DatabaseError, SimulatorError
 from app.models import Terminal, Shipment, Stage
+
+logger = get_logger(__name__)
 
 
 def random_plate() -> str:
@@ -33,21 +38,52 @@ class ShipmentSimulator:
 
     def start(self) -> None:
         if self.thread and self.thread.is_alive():
+            logger.warning("Simulator is already running")
             return
-        self.stop_event.clear()
-        self.thread = Thread(target=self._run, daemon=True)
-        self.thread.start()
+        try:
+            self.stop_event.clear()
+            self.thread = Thread(target=self._run, daemon=True)
+            self.thread.start()
+            logger.info(f"Simulator started with {self.interval_sec}s interval")
+        except Exception as e:
+            logger.error(f"Failed to start simulator: {e}")
+            raise SimulatorError(f"Failed to start simulator: {e}")
 
     def stop(self) -> None:
-        self.stop_event.set()
-        if self.thread:
-            self.thread.join(timeout=2)
+        try:
+            self.stop_event.set()
+            if self.thread:
+                self.thread.join(timeout=2)
+                if self.thread.is_alive():
+                    logger.warning("Simulator thread did not stop gracefully")
+                else:
+                    logger.info("Simulator stopped successfully")
+        except Exception as e:
+            logger.error(f"Error stopping simulator: {e}")
+            raise SimulatorError(f"Error stopping simulator: {e}")
 
     def _run(self) -> None:
         rnd = random.Random(123)
+        consecutive_errors = 0
+        max_consecutive_errors = 5
+        
         while not self.stop_event.is_set():
-            with SessionLocal() as db:
-                self._tick(db, rnd)
+            try:
+                with SessionLocal() as db:
+                    self._tick(db, rnd)
+                consecutive_errors = 0  # Reset error counter on success
+            except Exception as e:
+                consecutive_errors += 1
+                logger.error(f"Simulator tick error ({consecutive_errors}/{max_consecutive_errors}): {e}")
+                
+                if consecutive_errors >= max_consecutive_errors:
+                    logger.critical("Too many consecutive errors, stopping simulator")
+                    break
+                    
+                # Wait longer after errors
+                time.sleep(self.interval_sec * 2)
+                continue
+                
             time.sleep(self.interval_sec)
 
     def _tick(self, db: Session, rnd: random.Random) -> None:

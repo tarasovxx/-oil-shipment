@@ -7,4 +7,11 @@ httpx==0.27.2
 opencv-python-headless==4.9.0.80
 numpy==1.24.4
 
+# Additional dependencies for improved functionality
+python-multipart==0.0.9  # For form data handling
+python-jose[cryptography]==3.3.0  # For JWT tokens
+passlib[bcrypt]==1.7.4  # For password hashing
+email-validator==2.1.1  # For email validation
+aiofiles==24.1.0  # For async file operations
+
 

@@ -32,14 +32,22 @@ class Terminal(Base):
 
 class Shipment(Base):
     __tablename__ = "shipment"
+    
+    # Add composite indexes for better query performance
+    __table_args__ = (
+        # Index for queries by terminal and stage
+        # Index("idx_shipment_terminal_stage", "terminal_id", "stage"),
+        # Index for queries by stage and created_at
+        # Index("idx_shipment_stage_created", "stage", "created_at"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     terminal_id: Mapped[int] = mapped_column(ForeignKey("terminal.id"), index=True)
-    vehicle_plate: Mapped[str] = mapped_column(String(32), index=True)
-    product: Mapped[str] = mapped_column(String(64), default="diesel")
-    stage: Mapped[Stage] = mapped_column(Enum(Stage), index=True, default=Stage.request)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    vehicle_plate: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    product: Mapped[str] = mapped_column(String(64), default="diesel", nullable=False)
+    stage: Mapped[Stage] = mapped_column(Enum(Stage), index=True, default=Stage.request, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     terminal: Mapped[Terminal] = relationship("Terminal", back_populates="shipments")
 

@@ -1,8 +1,11 @@
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.settings import get_settings
+from app.core.logging import setup_logging, get_logger
+from app.core.websocket import websocket_manager
 from app.api.v1.api import api_router
 from app.services.simulator import simulator
 from app.core.db import engine
@@ -10,6 +13,8 @@ from app.core.db import Base as DBBase
 
 
 settings = get_settings()
+setup_logging()
+logger = get_logger(__name__)
 
 
 def create_application() -> FastAPI:
@@ -46,14 +51,33 @@ def create_application() -> FastAPI:
 
     @application.on_event("startup")
     def _start_simulator() -> None:
-        # Ensure DB schema exists
-        DBBase.metadata.create_all(bind=engine)
-        # Start background simulator for shipments
-        simulator.start()
+        try:
+            logger.info("Starting application...")
+            # Ensure DB schema exists
+            DBBase.metadata.create_all(bind=engine)
+            logger.info("Database schema created/updated")
+            # Start background simulator for shipments
+            simulator.start()
+            logger.info("Shipment simulator started")
+        except Exception as e:
+            logger.error(f"Failed to start application: {e}")
+            raise
 
     @application.on_event("shutdown")
-    def _stop_simulator() -> None:
-        simulator.stop()
+    async def _shutdown() -> None:
+        try:
+            logger.info("Shutting down application...")
+            
+            # Shutdown WebSocket connections first
+            await websocket_manager.shutdown_all(timeout=3.0)
+            
+            # Stop simulator
+            simulator.stop()
+            logger.info("Shipment simulator stopped")
+            
+            logger.info("Application shutdown complete")
+        except Exception as e:
+            logger.error(f"Error during shutdown: {e}")
 
     return application
 

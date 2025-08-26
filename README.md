@@ -11,24 +11,62 @@ This project delivers:
 - AuthN ready for mTLS and RBAC guards, with audit logging hooks
 - Backend: FastAPI (Python). DB: PostgreSQL. Frontend: React (planned)
 
-## Quick start (backend + PostgreSQL)
+## 🚀 Quick Start
 
-Requirements: Docker and Docker Compose.
+### Requirements
+- Docker and Docker Compose
+- At least 4GB RAM
+- Ports 5173, 8000, 5432 available
 
-1. Copy `.env.example` to `.env` and adjust if needed.
-2. Start services:
+### Option 1: Quick Start Script (Recommended)
+```bash
+./start.sh
+```
+
+### Option 2: Manual Start
+1. Copy environment variables (optional):
+```bash
+cp env-example.txt .env
+```
+
+2. Start all services:
 ```bash
 docker compose up -d --build
 ```
-3. Open API docs: `http://localhost:8000/docs`
 
-## Services
+3. Access the system:
+- **Frontend**: http://localhost:5173
+- **API Docs**: http://localhost:8000/docs
+- **API**: http://localhost:8000
 
-- API (FastAPI): `http://localhost:8000`
-- PostgreSQL: `localhost:5432`
-- Frontend (Vite): `http://localhost:5173` (or `5174` if port in use)
+## 🔧 Services & Configuration
 
-Default credentials are set via `.env` file.
+### Services
+- **Frontend (React + Vite)**: http://localhost:5173
+- **API (FastAPI)**: http://localhost:8000
+- **PostgreSQL Database**: localhost:5432
+- **API Documentation**: http://localhost:8000/docs
+
+### Default Configuration
+- Database: `appdb`
+- Username: `appuser` 
+- Password: `apppassword`
+- All settings can be overridden via `.env` file
+
+### 🆕 New API Endpoints (Enhanced)
+- `GET /api/v1/process/shipments` - List shipments with filtering & pagination
+- `POST /api/v1/process/shipments` - Create new shipment
+- `PUT /api/v1/process/shipments/{id}` - Update shipment
+- `DELETE /api/v1/process/shipments/{id}` - Delete shipment
+- `GET /api/v1/process/stats` - Get shipment statistics
+
+### Improvements Made
+- ✅ Enhanced error handling and logging
+- ✅ Database connection pooling
+- ✅ WebSocket resilience with auto-reconnection
+- ✅ CRUD API for shipment management
+- ✅ Structured logging system
+- ✅ Production-ready configuration
 
 ## Structure
 

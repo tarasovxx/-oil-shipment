@@ -1,5 +1,4 @@
 import { useEffect, useState, useMemo } from 'react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid, BarChart, Bar, PieChart, Pie, Cell, RadialBarChart, RadialBar } from 'recharts'
 
 type ThreatLevel = 'low' | 'medium' | 'high' | 'critical'
 
@@ -35,6 +34,48 @@ export default function SecurityPage() {
 		aiAnomaliesDetected: 0
 	})
 	const [selectedSeverity, setSelectedSeverity] = useState<ThreatLevel | 'all'>('all')
+
+	const getEventDescription = (type: SecurityEvent['type'], severity: ThreatLevel): string => {
+		const descriptions = {
+			intrusion: {
+				low: 'Подозрительная сетевая активность',
+				medium: 'Попытка несанкционированного доступа',
+				high: 'Обнаружена сетевая атака',
+				critical: 'Критическое нарушение периметра безопасности'
+			},
+			malware: {
+				low: 'Подозрительный файл в карантине',
+				medium: 'Вредоносное ПО заблокировано',
+				high: 'Активное вредоносное ПО обнаружено',
+				critical: 'Критическая угроза вредоносного ПО'
+			},
+			ddos: {
+				low: 'Повышенная нагрузка на сеть',
+				medium: 'Возможная DDoS атака',
+				high: 'DDoS атака в процессе',
+				critical: 'Массированная DDoS атака'
+			},
+			data_breach: {
+				low: 'Подозрительный доступ к данным',
+				medium: 'Попытка извлечения данных',
+				high: 'Утечка данных обнаружена',
+				critical: 'Критическая утечка данных'
+			},
+			unauthorized_access: {
+				low: 'Неудачная попытка входа',
+				medium: 'Множественные попытки входа',
+				high: 'Несанкционированный доступ',
+				critical: 'Компрометация учетной записи'
+			},
+			anomaly: {
+				low: 'Незначительная аномалия поведения',
+				medium: 'Аномальная активность пользователя',
+				high: 'Критическая аномалия системы',
+				critical: 'Подозрение на APT атаку'
+			}
+		}
+		return descriptions[type][severity]
+	}
 
 	useEffect(() => {
 		// Симуляция данных безопасности
@@ -79,48 +120,6 @@ export default function SecurityPage() {
 		setMetrics(mockMetrics)
 	}, [])
 
-	const getEventDescription = (type: SecurityEvent['type'], severity: ThreatLevel): string => {
-		const descriptions = {
-			intrusion: {
-				low: 'Подозрительная сетевая активность',
-				medium: 'Попытка несанкционированного доступа',
-				high: 'Обнаружена сетевая атака',
-				critical: 'Критическое нарушение периметра безопасности'
-			},
-			malware: {
-				low: 'Подозрительный файл в карантине',
-				medium: 'Вредоносное ПО заблокировано',
-				high: 'Активное вредоносное ПО обнаружено',
-				critical: 'Критическая угроза вредоносного ПО'
-			},
-			ddos: {
-				low: 'Повышенная нагрузка на сеть',
-				medium: 'Возможная DDoS атака',
-				high: 'DDoS атака в процессе',
-				critical: 'Массированная DDoS атака'
-			},
-			data_breach: {
-				low: 'Подозрительный доступ к данным',
-				medium: 'Попытка извлечения данных',
-				high: 'Утечка данных обнаружена',
-				critical: 'Критическая утечка данных'
-			},
-			unauthorized_access: {
-				low: 'Неудачная попытка входа',
-				medium: 'Множественные попытки входа',
-				high: 'Несанкционированный доступ',
-				critical: 'Компрометация учетной записи'
-			},
-			anomaly: {
-				low: 'Незначительная аномалия поведения',
-				medium: 'Аномальная активность пользователя',
-				high: 'Критическая аномалия системы',
-				critical: 'Подозрение на APT атаку'
-			}
-		}
-		return descriptions[type][severity]
-	}
-
 	const getSeverityColor = (severity: ThreatLevel): string => {
 		const colors = {
 			low: 'var(--chart-green)',
@@ -129,6 +128,32 @@ export default function SecurityPage() {
 			critical: '#8B0000'
 		}
 		return colors[severity]
+	}
+
+	// Вспомогательные функции должны быть объявлены до первого использования,
+	// иначе при вычислении useMemo произойдет ошибка TDZ (Temporal Dead Zone)
+	const getTypeName = (type: string): string => {
+		const names: Record<string, string> = {
+			'intrusion': 'Вторжения',
+			'malware': 'Вредоносное ПО',
+			'ddos': 'DDoS атаки',
+			'data_breach': 'Утечки данных',
+			'unauthorized_access': 'Несанкц. доступ',
+			'anomaly': 'Аномалии'
+		}
+		return names[type] || type
+	}
+
+	const getTypeColor = (type: string): string => {
+		const colors: Record<string, string> = {
+			'intrusion': 'var(--chart-red)',
+			'malware': 'var(--gpn-orange)',
+			'ddos': 'var(--chart-blue)',
+			'data_breach': '#8B0000',
+			'unauthorized_access': 'var(--chart-green)',
+			'anomaly': 'var(--gpn-light-blue)'
+		}
+		return colors[type] || 'var(--gpn-dark-gray)'
 	}
 
 	const filteredEvents = selectedSeverity === 'all' 
@@ -171,29 +196,6 @@ export default function SecurityPage() {
 		return hours
 	}, [events])
 
-	const getTypeName = (type: string): string => {
-		const names: Record<string, string> = {
-			'intrusion': 'Вторжения',
-			'malware': 'Вредоносное ПО',
-			'ddos': 'DDoS атаки',
-			'data_breach': 'Утечки данных',
-			'unauthorized_access': 'Несанкц. доступ',
-			'anomaly': 'Аномалии'
-		}
-		return names[type] || type
-	}
-
-	const getTypeColor = (type: string): string => {
-		const colors: Record<string, string> = {
-			'intrusion': 'var(--chart-red)',
-			'malware': 'var(--gpn-orange)',
-			'ddos': 'var(--chart-blue)',
-			'data_breach': '#8B0000',
-			'unauthorized_access': 'var(--chart-green)',
-			'anomaly': 'var(--gpn-light-blue)'
-		}
-		return colors[type] || 'var(--gpn-dark-gray)'
-	}
 
 	const isolationData = [
 		{ name: 'Изолированные системы', value: 85, fill: 'var(--chart-red)' },
@@ -236,70 +238,134 @@ export default function SecurityPage() {
 				</div>
 			</div>
 
-			{/* Основные графики */}
+			{/* Простая статистика */}
 			<div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, marginBottom: 20 }}>
-				{/* Timeline инцидентов */}
+				{/* Timeline инцидентов - простая версия */}
 				<div className="chart-container">
-					<h3 className="chart-title">Временная линия инцидентов (24 часа)</h3>
-					<div style={{ width: '100%', height: 300 }}>
-						<ResponsiveContainer>
-							<BarChart data={timelineData} margin={{ left: 8, right: 8, top: 8, bottom: 8 }}>
-								<CartesianGrid strokeDasharray="3 3" stroke="rgba(0, 61, 107, 0.1)" />
-								<XAxis dataKey="hour" tick={{ fontSize: 12 }} />
-								<YAxis tick={{ fontSize: 12 }} />
-								<Tooltip 
-									formatter={(value, name) => [value, name === 'events' ? 'Всего событий' : 
-										name === 'critical' ? 'Критические' : 'Высокие']}
-									labelFormatter={(hour) => `${hour}:00`}
-								/>
-								<Legend />
-								<Bar dataKey="events" name="Всего событий" fill="var(--chart-blue)" />
-								<Bar dataKey="critical" name="Критические" fill="var(--chart-red)" />
-								<Bar dataKey="high" name="Высокие" fill="var(--gpn-orange)" />
-							</BarChart>
-						</ResponsiveContainer>
+					<h3 className="chart-title">Активность инцидентов (последние 6 часов)</h3>
+					<div style={{ 
+						display: 'flex', 
+						justifyContent: 'space-between', 
+						alignItems: 'end',
+						height: 200,
+						padding: '20px 0',
+						borderBottom: '2px solid var(--gpn-gray)'
+					}}>
+						{timelineData.slice(-6).map((item, index) => (
+							<div key={index} style={{ textAlign: 'center', flex: 1 }}>
+								<div style={{ 
+									height: Math.max(item.events * 20, 10),
+									width: '60%',
+									margin: '0 auto',
+									background: item.critical > 0 ? 'var(--chart-red)' : 
+									           item.high > 0 ? 'var(--gpn-orange)' : 'var(--chart-blue)',
+									borderRadius: '4px 4px 0 0',
+									marginBottom: 8
+								}} />
+								<div style={{ fontSize: '0.8em', color: 'var(--gpn-dark-gray)' }}>
+									{item.hour}:00
+								</div>
+								<div style={{ fontSize: '0.9em', fontWeight: 600 }}>
+									{item.events}
+								</div>
+							</div>
+						))}
+					</div>
+					<div style={{ display: 'flex', justifyContent: 'center', gap: 20, marginTop: 12 }}>
+						<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+							<div style={{ width: 12, height: 12, background: 'var(--chart-blue)', borderRadius: 2 }} />
+							<span style={{ fontSize: '0.85em' }}>Обычные</span>
+						</div>
+						<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+							<div style={{ width: 12, height: 12, background: 'var(--gpn-orange)', borderRadius: 2 }} />
+							<span style={{ fontSize: '0.85em' }}>Высокие</span>
+						</div>
+						<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+							<div style={{ width: 12, height: 12, background: 'var(--chart-red)', borderRadius: 2 }} />
+							<span style={{ fontSize: '0.85em' }}>Критические</span>
+						</div>
 					</div>
 				</div>
 
-				{/* Статус изоляции */}
+				{/* Статус изоляции - простая версия */}
 				<div className="chart-container">
 					<h3 className="chart-title">Статус изоляции систем</h3>
-					<div style={{ width: '100%', height: 300 }}>
-						<ResponsiveContainer>
-							<PieChart>
-								<Pie
-									data={isolationData}
-									cx="50%"
-									cy="50%"
-									outerRadius={80}
-									fill="#8884d8"
-									dataKey="value"
-									label={({ name, value }) => `${name}: ${value}%`}
-								>
-									{isolationData.map((entry, index) => (
-										<Cell key={`cell-${index}`} fill={entry.fill} />
-									))}
-								</Pie>
-								<Tooltip />
-							</PieChart>
-						</ResponsiveContainer>
+					<div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 20 }}>
+						{isolationData.map((item, index) => (
+							<div key={index} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+								<div style={{ 
+									width: 16, 
+									height: 16, 
+									background: item.fill,
+									borderRadius: '50%'
+								}} />
+								<div style={{ flex: 1 }}>
+									<div style={{ fontWeight: 600, marginBottom: 4 }}>{item.name}</div>
+									<div style={{ 
+										width: '100%',
+										height: 8,
+										background: '#eee',
+										borderRadius: 4,
+										overflow: 'hidden'
+									}}>
+										<div style={{
+											width: `${item.value}%`,
+											height: '100%',
+											background: item.fill,
+											transition: 'width 0.3s ease'
+										}} />
+									</div>
+								</div>
+								<div style={{ fontWeight: 600, color: item.fill }}>
+									{item.value}%
+								</div>
+							</div>
+						))}
 					</div>
 				</div>
 			</div>
 
-			{/* Типы угроз */}
+			{/* Типы угроз - простая версия */}
 			<div className="chart-container" style={{ marginBottom: 20 }}>
 				<h3 className="chart-title">Распределение типов угроз</h3>
-				<div style={{ width: '100%', height: 250 }}>
-					<ResponsiveContainer>
-						<BarChart data={threatStats} margin={{ left: 8, right: 8, top: 8, bottom: 8 }}>
-							<CartesianGrid strokeDasharray="3 3" stroke="rgba(0, 61, 107, 0.1)" />
-							<XAxis dataKey="name" tick={{ fontSize: 12 }} />
-							<YAxis tick={{ fontSize: 12 }} />
-							<Tooltip />
-							<Bar dataKey="value" fill="var(--chart-blue)" />
-						</BarChart>
-					</ResponsiveContainer>
+				<div style={{ 
+					display: 'grid', 
+					gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+					gap: 12,
+					padding: 20
+				}}>
+					{threatStats.map((threat, index) => (
+						<div key={index} style={{
+							padding: 16,
+							background: 'white',
+							border: '1px solid rgba(0, 61, 107, 0.2)',
+							borderRadius: 8,
+							textAlign: 'center'
+						}}>
+							<div style={{
+								width: 60,
+								height: 60,
+								background: threat.fill,
+								borderRadius: '50%',
+								margin: '0 auto 12px',
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								color: 'white',
+								fontSize: '1.5em',
+								fontWeight: 'bold'
+							}}>
+								{threat.value}
+							</div>
+							<div style={{ 
+								fontWeight: 600, 
+								color: 'var(--gpn-blue)',
+								fontSize: '0.9em'
+							}}>
+								{threat.name}
+							</div>
+						</div>
+					))}
 				</div>
 			</div>
 

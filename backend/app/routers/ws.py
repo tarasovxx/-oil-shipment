@@ -5,7 +5,11 @@ from fastapi import APIRouter, WebSocket
 from sqlalchemy.orm import Session
 
 from app.core.db import SessionLocal
+from app.core.logging import get_logger
+from app.core.websocket import websocket_manager, safe_websocket_send
 from app.models import Shipment, Stage
+
+logger = get_logger(__name__)
 try:
     from app.services.yolo import load_net, run_yolo_on_frame, model_available
 except Exception:
@@ -21,62 +25,98 @@ router = APIRouter()
 
 
 def _snapshot() -> dict:
-    with SessionLocal() as db:  # type: Session
-        rows = db.query(Shipment).all()
-        grouped = {s.value: [] for s in Stage}
-        for s in rows:
-            grouped[s.stage.value].append({
-                "id": s.id,
-                "terminal_id": s.terminal_id,
-                "vehicle_plate": s.vehicle_plate,
-                "product": s.product,
-                "stage": s.stage.value,
-            })
-        return {"stages": grouped}
+    try:
+        with SessionLocal() as db:  # type: Session
+            rows = db.query(Shipment).all()
+            grouped = {s.value: [] for s in Stage}
+            for shipment in rows:
+                grouped[shipment.stage.value].append({
+                    "id": shipment.id,
+                    "terminal_id": shipment.terminal_id,
+                    "vehicle_plate": shipment.vehicle_plate,
+                    "product": shipment.product,
+                    "stage": shipment.stage.value,
+                    "created_at": shipment.created_at.isoformat() if shipment.created_at else None,
+                    "updated_at": shipment.updated_at.isoformat() if shipment.updated_at else None,
+                })
+            return {"stages": grouped}
+    except Exception as e:
+        import logging
+        logging.error(f"Database snapshot error: {e}")
+        # Return empty structure on DB error
+        return {"stages": {s.value: [] for s in Stage}}
 
 
 @router.websocket("/process")
 async def process_ws(ws: WebSocket) -> None:
+    client_info = f"{ws.client.host}:{ws.client.port}" if ws.client else "unknown"
+    
     await ws.accept()
-    try:
-        while True:
-            await ws.send_json(_snapshot())
-            await asyncio.sleep(2)
-    except Exception:
-        # Client disconnected or transport error; just exit loop
-        return
+    logger.info(f"Process WebSocket connection accepted from {client_info}")
+    
+    async with websocket_manager.connection_context(ws):
+        try:
+            while not websocket_manager.is_shutting_down:
+                data = _snapshot()
+                success = await safe_websocket_send(ws, data)
+                if not success:
+                    break
+                await asyncio.sleep(2)
+        except Exception as e:
+            error_msg = str(e) if str(e) else f"Unknown error: {type(e).__name__}"
+            logger.error(f"Process WebSocket error for {client_info}: {error_msg}")
+        finally:
+            logger.debug(f"Process WebSocket cleanup for {client_info}")
 
 
 @router.websocket("/metrics")
 async def metrics_ws(ws: WebSocket) -> None:
+    client_info = f"{ws.client.host}:{ws.client.port}" if ws.client else "unknown"
+    logger.info(f"Metrics WebSocket connection accepted from {client_info}")
+    
     await ws.accept()
     rnd = random.Random(77)
     cpu = 0.35
     ram = 0.6
     net_in = 12.0
     net_out = 9.5
+    
     try:
         while True:
-            # random walk
-            cpu = max(0.0, min(1.0, cpu + rnd.uniform(-0.01, 0.01)))
-            ram = max(0.0, min(1.0, ram + rnd.uniform(-0.008, 0.008)))
-            net_in = max(0.1, net_in + rnd.uniform(-0.3, 0.3))
-            net_out = max(0.1, net_out + rnd.uniform(-0.25, 0.25))
-            now = int(time.time() * 1000)
-            await ws.send_json({
-                "ts": now,
-                "cpu": round(cpu, 3),
-                "ram": round(ram, 3),
-                "in": round(net_in, 3),
-                "out": round(net_out, 3),
-            })
-            await asyncio.sleep(1)
-    except Exception:
-        return
+            try:
+                # random walk
+                cpu = max(0.0, min(1.0, cpu + rnd.uniform(-0.01, 0.01)))
+                ram = max(0.0, min(1.0, ram + rnd.uniform(-0.008, 0.008)))
+                net_in = max(0.1, net_in + rnd.uniform(-0.3, 0.3))
+                net_out = max(0.1, net_out + rnd.uniform(-0.25, 0.25))
+                now = int(time.time() * 1000)
+                
+                await ws.send_json({
+                    "ts": now,
+                    "cpu": round(cpu, 3),
+                    "ram": round(ram, 3),
+                    "in": round(net_in, 3),
+                    "out": round(net_out, 3),
+                })
+                await asyncio.sleep(1)
+            except Exception as send_error:
+                if "ConnectionClosed" in str(type(send_error)) or "websocket" in str(send_error).lower():
+                    logger.info(f"Metrics WebSocket connection closed by client {client_info}")
+                else:
+                    logger.error(f"Metrics WebSocket send error for {client_info}: {send_error}")
+                break
+    except Exception as e:
+        error_msg = str(e) if str(e) else f"Unknown error: {type(e).__name__}"
+        logger.error(f"Metrics WebSocket connection error for {client_info}: {error_msg}")
+    finally:
+        logger.debug(f"Metrics WebSocket connection cleanup for {client_info}")
 
 
 @router.websocket("/cv")
 async def cv_ws(ws: WebSocket) -> None:
+    client_info = f"{ws.client.host}:{ws.client.port}" if ws.client else "unknown"
+    logger.info(f"CV WebSocket connection accepted from {client_info}")
+    
     await ws.accept()
     rnd = random.Random(1312)
     cameras = [
@@ -141,7 +181,10 @@ async def cv_ws(ws: WebSocket) -> None:
                     "bbox": bbox,
                 })
                 await asyncio.sleep(2)
-    except Exception:
-        return
+    except Exception as e:
+        error_msg = str(e) if str(e) else f"Unknown error: {type(e).__name__}"
+        logger.error(f"CV WebSocket error for {client_info}: {error_msg}")
+    finally:
+        logger.debug(f"CV WebSocket connection cleanup for {client_info}")
 
 
