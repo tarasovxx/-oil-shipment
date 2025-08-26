@@ -11,6 +11,7 @@ const resources = {
         security: 'Cybersecurity',
         ai: 'AI Anomaly Detection',
         topology: 'Network Topology',
+        autonomous: 'Autonomous Mode',
         bcp: 'Business Continuity'
       },
       pages: {
@@ -31,6 +32,7 @@ const resources = {
         security: 'Кибербезопасность',
         ai: 'ИИ-детекция аномалий',
         topology: 'Сетевая топология',
+        autonomous: 'Автономный режим',
         bcp: 'Непрерывность бизнеса'
       },
       pages: {

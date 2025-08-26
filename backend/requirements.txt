@@ -14,4 +14,15 @@ passlib[bcrypt]==1.7.4  # For password hashing
 email-validator==2.1.1  # For email validation
 aiofiles==24.1.0  # For async file operations
 
+# 🚀 AI/ML dependencies for killer features
+scikit-learn==1.3.2  # Machine learning algorithms
+pandas==2.1.4  # Data manipulation and analysis
+scipy==1.11.4  # Scientific computing
+joblib==1.3.2  # Model persistence
+matplotlib==3.8.2  # Plotting (for analytics)
+seaborn==0.13.0  # Statistical data visualization
+
+# 🔐 Security and cryptography for secure communications
+cryptography==41.0.7  # Encryption and secure communications
+
 

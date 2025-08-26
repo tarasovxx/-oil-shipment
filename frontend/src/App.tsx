@@ -8,6 +8,7 @@ import SecurityPage from './pages/Security'
 import AIPage from './pages/AI'
 import TopologyPage from './pages/Topology'
 import BusinessContinuityPage from './pages/BusinessContinuity'
+import AutonomousModePage from './pages/AutonomousMode'
 
 function Tabs() {
 	const location = useLocation()
@@ -20,6 +21,7 @@ function Tabs() {
 		{ to: '/security', label: t('tabs.security') },
 		{ to: '/ai', label: t('tabs.ai') },
 		{ to: '/topology', label: t('tabs.topology') },
+		{ to: '/autonomous', label: t('tabs.autonomous') },
 		{ to: '/bcp', label: t('tabs.bcp') },
 	]
 
@@ -64,6 +66,7 @@ export default function App() {
 					<Route path="/security" element={<SecurityPage />} />
 					<Route path="/ai" element={<AIPage />} />
 					<Route path="/topology" element={<TopologyPage />} />
+					<Route path="/autonomous" element={<AutonomousModePage />} />
 					<Route path="/bcp" element={<BusinessContinuityPage />} />
 				</Routes>
 			</main>
