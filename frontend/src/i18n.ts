@@ -4,10 +4,12 @@ import { initReactI18next } from 'react-i18next'
 const resources = {
   en: {
     translation: {
-      app: { title: 'Gazprom Neft - Autonomous Oil Terminal' },
+      app: { title: 'Gazprom Neft - Autonomous Oil Products Shipment System' },
       tabs: {
+        home: 'Home',
         process: 'Shipment Process',
         monitoring: 'System Monitoring',
+        map: 'Map',
         security: 'Cybersecurity',
         ai: 'AI Anomaly Detection',
         topology: 'Network Topology',
@@ -25,10 +27,12 @@ const resources = {
   },
   ru: {
     translation: {
-      app: { title: 'Газпром нефть - Автономный терминал' },
+      app: { title: 'Газпром нефть - Автономная система отгрузки нефтепродуктов' },
       tabs: {
+        home: 'Главная',
         process: 'Процесс отгрузки',
         monitoring: 'Мониторинг системы',
+        map: 'Карта',
         security: 'Кибербезопасность',
         ai: 'ИИ-детекция аномалий',
         topology: 'Сетевая топология',
