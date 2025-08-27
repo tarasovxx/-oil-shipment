@@ -64,67 +64,87 @@ class TruckTrackingSystem:
     
     def __init__(self):
         self.trucks: Dict[str, Truck] = {}
-        self.terminal_location = (55.7558, 37.6176)  # Координаты НПЗ (Москва)
+        # Координаты МНПЗ (Капотня)
+        self.terminal_location = (55.647, 37.794)
+        # Точки назначения вокруг МНПЗ, чтобы треки были видны на реальной карте
         self.destinations = {
-            "АЗС-001": (55.7558, 37.6276),
-            "АЗС-002": (55.7658, 37.6176),
-            "АЗС-003": (55.7458, 37.6076),
-            "Склад-А": (55.7358, 37.6376),
-            "Распред-центр": (55.7758, 37.5976)
+            "АЗС-001": (55.650, 37.800),
+            "АЗС-002": (55.644, 37.790),
+            "АЗС-003": (55.642, 37.800),
+            "Склад-А": (55.645, 37.797),
+            "Распред-центр": (55.648, 37.785)
         }
         self.is_tracking = False
         self._init_demo_trucks()
         
     def _init_demo_trucks(self):
-        """Инициализация демонстрационных грузовиков"""
-        demo_trucks = [
+        """Инициализация демонстрационных грузовиков с привязкой к процессу отгрузки"""
+        
+        # Создаем грузовики, соответствующие этапам процесса отгрузки
+        demo_trucks = []
+        
+        # Этапы процесса отгрузки и соответствующие статусы грузовиков
+        process_mapping = {
+            "gate": TruckStatus.IDLE,        # Въезд - ожидание
+            "scale": TruckStatus.IDLE,       # Весы - ожидание  
+            "loading": TruckStatus.LOADING,   # Погрузка - загрузка
+            "paperwork": TruckStatus.LOADING, # Документы - загрузка
+            "exit": TruckStatus.IN_TRANSIT   # Выезд - в пути
+        }
+        
+        # Номера грузовиков для разных этапов
+        truck_configs = [
             {
                 "id": "TRUCK-001",
-                "license_plate": "А123БВ777",
+                "license_plate": "А123БВ777", 
                 "driver_name": "Иванов И.И.",
                 "cargo_type": CargoType.GASOLINE_95,
                 "cargo_volume": 15000,
                 "max_capacity": 20000,
-                "status": TruckStatus.LOADING,
+                "status": TruckStatus.LOADING,  # На этапе погрузки
                 "destination": "АЗС-001",
                 "fuel_level": 85.0,
-                "temperature": 15.2
+                "temperature": 15.2,
+                "process_stage": "loading"
             },
             {
-                "id": "TRUCK-002", 
+                "id": "TRUCK-002",
                 "license_plate": "В456ГД123",
-                "driver_name": "Петров П.П.",
+                "driver_name": "Петров П.П.", 
                 "cargo_type": CargoType.DIESEL,
                 "cargo_volume": 18000,
                 "max_capacity": 25000,
-                "status": TruckStatus.IN_TRANSIT,
+                "status": TruckStatus.IN_TRANSIT,  # Выехал
                 "destination": "АЗС-002",
                 "fuel_level": 70.0,
-                "temperature": 12.8
+                "temperature": 12.8,
+                "process_stage": "exit"
             },
             {
                 "id": "TRUCK-003",
-                "license_plate": "С789ЕЖ456", 
+                "license_plate": "С789ЕЖ456",
                 "driver_name": "Сидоров С.С.",
                 "cargo_type": CargoType.GASOLINE_92,
-                "cargo_volume": 12000,
+                "cargo_volume": 12000, 
                 "max_capacity": 18000,
-                "status": TruckStatus.DELIVERING,
+                "status": TruckStatus.DELIVERING,  # Доставляет груз
                 "destination": "АЗС-003",
                 "fuel_level": 65.0,
-                "temperature": 16.1
+                "temperature": 16.1,
+                "process_stage": "delivering"
             },
             {
-                "id": "TRUCK-004",
+                "id": "TRUCK-004", 
                 "license_plate": "Д012ЗИ789",
                 "driver_name": "Козлов К.К.",
-                "cargo_type": CargoType.KEROSENE,
-                "cargo_volume": 22000,
+                "cargo_type": None,  # Пустой, возвращается
+                "cargo_volume": 0,
                 "max_capacity": 30000,
-                "status": TruckStatus.RETURNING,
+                "status": TruckStatus.RETURNING,  # Возвращается
                 "destination": None,
                 "fuel_level": 45.0,
-                "temperature": 18.5
+                "temperature": 18.5,
+                "process_stage": "returning"
             },
             {
                 "id": "TRUCK-005",
@@ -132,13 +152,56 @@ class TruckTrackingSystem:
                 "driver_name": "Волков В.В.",
                 "cargo_type": None,
                 "cargo_volume": 0,
-                "max_capacity": 20000,
-                "status": TruckStatus.IDLE,
+                "max_capacity": 20000, 
+                "status": TruckStatus.IDLE,  # Ожидает на весах
                 "destination": None,
                 "fuel_level": 90.0,
-                "temperature": 20.0
+                "temperature": 20.0,
+                "process_stage": "scale"
+            },
+            # Добавляем больше грузовиков для полноты картины
+            {
+                "id": "TRUCK-006",
+                "license_plate": "Ж678МН234",
+                "driver_name": "Смирнов А.А.",
+                "cargo_type": CargoType.KEROSENE,
+                "cargo_volume": 16000,
+                "max_capacity": 20000,
+                "status": TruckStatus.LOADING,
+                "destination": "АЗС-004", 
+                "fuel_level": 78.0,
+                "temperature": 14.8,
+                "process_stage": "paperwork"
+            },
+            {
+                "id": "TRUCK-007",
+                "license_plate": "З901ОП567", 
+                "driver_name": "Федоров Д.Д.",
+                "cargo_type": None,
+                "cargo_volume": 0,
+                "max_capacity": 25000,
+                "status": TruckStatus.IDLE,
+                "destination": None,
+                "fuel_level": 92.0,
+                "temperature": 19.5,
+                "process_stage": "gate"
+            },
+            {
+                "id": "TRUCK-008",
+                "license_plate": "И234РС890",
+                "driver_name": "Морозов В.С.",
+                "cargo_type": CargoType.DIESEL,
+                "cargo_volume": 20000,
+                "max_capacity": 25000,
+                "status": TruckStatus.IN_TRANSIT,
+                "destination": "АЗС-005",
+                "fuel_level": 73.0,
+                "temperature": 13.2,
+                "process_stage": "exit"
             }
         ]
+        
+        demo_trucks = truck_configs
         
         for truck_data in demo_trucks:
             # Генерируем начальное местоположение
@@ -290,33 +353,80 @@ class TruckTrackingSystem:
             await self._update_single_truck(truck)
     
     async def _update_single_truck(self, truck: Truck):
-        """Обновление позиции одного грузовика"""
-        if truck.status in [TruckStatus.IDLE, TruckStatus.MAINTENANCE]:
-            return
-        
-        # Симуляция движения по маршруту
-        if truck.status == TruckStatus.IN_TRANSIT and truck.route_points:
-            truck.location = self._move_along_route(truck)
-        elif truck.status == TruckStatus.LOADING:
-            # Имитация небольших движений при загрузке
-            truck.location.latitude += random.uniform(-0.0001, 0.0001)
-            truck.location.longitude += random.uniform(-0.0001, 0.0001)
-            truck.location.speed = random.uniform(0, 5)
-        elif truck.status == TruckStatus.DELIVERING:
-            # Медленные движения при разгрузке
-            truck.location.speed = random.uniform(0, 10)
-        elif truck.status == TruckStatus.RETURNING:
-            # Движение к базе
-            truck.location = self._move_towards_base(truck)
+        """Обновление позиции одного грузовика с реалистичными переходами статусов"""
         
         # Обновление дополнительных параметров
         truck.location.timestamp = datetime.now().isoformat()
-        truck.fuel_level = max(0, truck.fuel_level - random.uniform(0.01, 0.05))
-        truck.temperature += random.uniform(-0.1, 0.1)
+        truck.fuel_level = max(5, truck.fuel_level - random.uniform(0.02, 0.08))
+        truck.temperature += random.uniform(-0.2, 0.2)
         
-        # Случайная смена статуса
-        if random.random() < 0.001:  # 0.1% вероятность смены статуса
-            truck.status = self._get_next_status(truck.status)
+        # Реалистичные временные интервалы для смены статусов
+        # Ускоренные длительности для демо (в секундах)
+        status_durations = {
+            TruckStatus.LOADING: 40,
+            TruckStatus.IN_TRANSIT: 60,
+            TruckStatus.DELIVERING: 30,
+            TruckStatus.RETURNING: 45,
+            TruckStatus.IDLE: 20,
+            TruckStatus.MAINTENANCE: 120
+        }
+        
+        # Проверяем время в текущем статусе
+        if not hasattr(truck, '_status_start_time'):
+            truck._status_start_time = datetime.now()
+        
+        time_in_status = (datetime.now() - truck._status_start_time).total_seconds()
+        
+        # Смена статуса при превышении времени (с вероятностью)
+        if time_in_status > status_durations.get(truck.status, 60):
+            if random.random() < 0.8:  # Сделаем переходы заметнее
+                old_status = truck.status
+                truck.status = self._get_next_status(truck.status)
+                truck._status_start_time = datetime.now()
+                
+                # Логируем смену статуса
+                logger.info(f"Truck {truck.id} status changed: {old_status.value} -> {truck.status.value}")
+                
+                # Обновляем пункт назначения при смене статуса
+                if truck.status == TruckStatus.IN_TRANSIT:
+                    destinations = list(self.destinations.keys())
+                    truck.destination = random.choice(destinations)
+                    truck.eta = self._calculate_eta(
+                        (truck.location.latitude, truck.location.longitude),
+                        truck.destination
+                    )
+                elif truck.status == TruckStatus.RETURNING:
+                    truck.destination = None
+                    truck.eta = None
+        
+        # Обновление позиции в зависимости от статуса
+        if truck.status == TruckStatus.IN_TRANSIT:
+            truck.location.speed = random.uniform(40, 80)
+            if truck.route_points:
+                truck.location = self._move_along_route(truck)
+        elif truck.status == TruckStatus.LOADING:
+            truck.location.speed = random.uniform(0, 5)
+            # Небольшие движения на эстакаде
+            truck.location.latitude += random.uniform(-0.0001, 0.0001)
+            truck.location.longitude += random.uniform(-0.0001, 0.0001)
+        elif truck.status == TruckStatus.DELIVERING:
+            truck.location.speed = random.uniform(0, 15)
+            # Движения в резервуарном парке
+            truck.location.latitude += random.uniform(-0.0002, 0.0002)
+            truck.location.longitude += random.uniform(-0.0002, 0.0002)
+        elif truck.status == TruckStatus.RETURNING:
+            truck.location.speed = random.uniform(30, 70)
+            truck.location = self._move_towards_base(truck)
+        elif truck.status in [TruckStatus.IDLE, TruckStatus.MAINTENANCE]:
+            truck.location.speed = 0
+            # Минимальные движения на базе
+            truck.location.latitude += random.uniform(-0.00005, 0.00005)
+            truck.location.longitude += random.uniform(-0.00005, 0.00005)
+        
+        # Автоматическая заправка при низком уровне топлива
+        if truck.fuel_level < 10 and truck.status == TruckStatus.IDLE:
+            truck.fuel_level = min(100, truck.fuel_level + 20)
+            logger.info(f"Truck {truck.id} refueled to {truck.fuel_level}%")
     
     def _move_along_route(self, truck: Truck) -> TruckLocation:
         """Движение грузовика по маршруту"""

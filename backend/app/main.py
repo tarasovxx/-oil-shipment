@@ -8,8 +8,11 @@ from app.core.logging import setup_logging, get_logger
 from app.core.websocket import websocket_manager
 from app.api.v1.api import api_router
 from app.services.simulator import simulator
+from app.services.truck_tracking import truck_tracking_system
+from app.services.process_sync import process_sync_service
 from app.core.db import engine
 from app.core.db import Base as DBBase
+import asyncio
 
 
 settings = get_settings()
@@ -50,15 +53,25 @@ def create_application() -> FastAPI:
         return {"status": "healthy"}
 
     @application.on_event("startup")
-    def _start_simulator() -> None:
+    def _start_services() -> None:
         try:
             logger.info("Starting application...")
             # Ensure DB schema exists
             DBBase.metadata.create_all(bind=engine)
             logger.info("Database schema created/updated")
+            
             # Start background simulator for shipments
             simulator.start()
             logger.info("Shipment simulator started")
+            
+            # Start truck tracking system
+            asyncio.create_task(truck_tracking_system.start_tracking())
+            logger.info("Truck tracking system started")
+            
+            # Start process synchronization service
+            asyncio.create_task(process_sync_service.start_sync())
+            logger.info("Process synchronization service started")
+            
         except Exception as e:
             logger.error(f"Failed to start application: {e}")
             raise
@@ -68,7 +81,15 @@ def create_application() -> FastAPI:
         try:
             logger.info("Shutting down application...")
             
-            # Shutdown WebSocket connections first
+            # Stop process synchronization service
+            await process_sync_service.stop_sync()
+            logger.info("Process synchronization service stopped")
+            
+            # Stop truck tracking system
+            await truck_tracking_system.stop_tracking()
+            logger.info("Truck tracking system stopped")
+            
+            # Shutdown WebSocket connections
             await websocket_manager.shutdown_all(timeout=3.0)
             
             # Stop simulator

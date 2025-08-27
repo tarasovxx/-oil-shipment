@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import RealMap from '../components/RealMap'
 
 // Типы данных
 interface TruckLocation {
@@ -50,7 +51,8 @@ const PRODUCT_NAMES: Record<string, { ru: string, en: string }> = {
 	'gasoline_95': { ru: 'Бензин АИ-95', en: 'Gasoline 95' },
 	'gasoline': { ru: 'Бензин', en: 'Gasoline' },
 	'oil': { ru: 'Нефть', en: 'Oil' },
-	'kerosene': { ru: 'Керосин', en: 'Kerosene' }
+	'kerosene': { ru: 'Керосин', en: 'Kerosene' },
+	'empty': { ru: 'Пустой', en: 'Empty' }
 }
 
 const STATUS_NAMES: Record<string, { ru: string, en: string, color: string, icon: string }> = {
@@ -71,7 +73,6 @@ export default function ProcessPage() {
 	const [viewMode, setViewMode] = useState<'process' | 'map'>('process')
 	const [mapCenter, setMapCenter] = useState({ lat: 55.7558, lng: 37.6176 })
 	const [isTrackingActive, setIsTrackingActive] = useState(false)
-	const mapRef = useRef<HTMLDivElement>(null)
 	const { i18n } = useTranslation()
 	const currentLang = i18n.language as 'ru' | 'en'
 
@@ -156,170 +157,6 @@ export default function ProcessPage() {
 		}
 	}, [api])
 
-	// Функция рендера карты
-	const renderMap = () => {
-		return (
-			<div style={{ height: '600px', border: '1px solid #ddd', borderRadius: 8, position: 'relative', background: '#f0f8ff' }}>
-				{/* Простая карта-заглушка с грузовиками */}
-				<div style={{ 
-					position: 'absolute', 
-					top: 10, 
-					left: 10, 
-					background: 'white', 
-					padding: 8, 
-					borderRadius: 4,
-					boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-					zIndex: 10
-				}}>
-					<div style={{ fontWeight: 600, color: 'var(--gpn-blue)', marginBottom: 4 }}>
-						🗺️ Мониторинг автопарка
-					</div>
-					<div style={{ fontSize: '0.9em', color: '#666' }}>
-						Активно: {trucks.filter(t => t.status === 'in_transit').length} грузовиков
-					</div>
-				</div>
-
-				{/* Центр НПЗ */}
-				<div style={{
-					position: 'absolute',
-					top: '50%',
-					left: '50%',
-					transform: 'translate(-50%, -50%)',
-					width: 60,
-					height: 60,
-					background: 'var(--gpn-blue)',
-					borderRadius: '50%',
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'center',
-					color: 'white',
-					fontWeight: 'bold',
-					fontSize: '24px',
-					boxShadow: '0 4px 12px rgba(0, 61, 107, 0.3)',
-					zIndex: 5
-				}}>
-					🏭
-				</div>
-
-				{/* Грузовики на карте */}
-				{trucks.map((truck, index) => {
-					const angle = (index * 60) % 360
-					const radius = 150 + (index % 3) * 80
-					const x = 50 + (radius * Math.cos(angle * Math.PI / 180)) / 6
-					const y = 50 + (radius * Math.sin(angle * Math.PI / 180)) / 6
-					const statusInfo = STATUS_NAMES[truck.status] || STATUS_NAMES.idle
-
-					return (
-						<div
-							key={truck.id}
-							style={{
-								position: 'absolute',
-								left: `${Math.max(5, Math.min(90, x))}%`,
-								top: `${Math.max(5, Math.min(90, y))}%`,
-								transform: 'translate(-50%, -50%)',
-								cursor: 'pointer',
-								zIndex: selectedTruck?.id === truck.id ? 20 : 10
-							}}
-							onClick={() => setSelectedTruck(selectedTruck?.id === truck.id ? null : truck)}
-						>
-							{/* Иконка грузовика */}
-							<div style={{
-								width: 40,
-								height: 40,
-								background: statusInfo.color,
-								borderRadius: '50%',
-								display: 'flex',
-								alignItems: 'center',
-								justifyContent: 'center',
-								color: 'white',
-								fontSize: '18px',
-								fontWeight: 'bold',
-								boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-								border: selectedTruck?.id === truck.id ? '3px solid #fff' : 'none',
-								animation: truck.status === 'in_transit' ? 'pulse 2s infinite' : 'none'
-							}}>
-								🚛
-							</div>
-
-							{/* Tooltip с информацией */}
-							{selectedTruck?.id === truck.id && (
-								<div style={{
-									position: 'absolute',
-									bottom: '100%',
-									left: '50%',
-									transform: 'translateX(-50%)',
-									background: 'white',
-									padding: 12,
-									borderRadius: 8,
-									boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
-									minWidth: 200,
-									marginBottom: 8,
-									border: '1px solid #ddd'
-								}}>
-									<div style={{ fontWeight: 600, color: 'var(--gpn-blue)', marginBottom: 4 }}>
-										{truck.license_plate}
-									</div>
-									<div style={{ fontSize: '0.9em', marginBottom: 2 }}>
-										👤 {truck.driver_name}
-									</div>
-									<div style={{ fontSize: '0.9em', marginBottom: 2 }}>
-										📦 {truck.cargo_type ? PRODUCT_NAMES[truck.cargo_type]?.[currentLang] || truck.cargo_type : 'Пустой'}
-									</div>
-									<div style={{ fontSize: '0.9em', marginBottom: 2 }}>
-										📍 {statusInfo[currentLang]}
-									</div>
-									<div style={{ fontSize: '0.9em', marginBottom: 2 }}>
-										⛽ {truck.fuel_level.toFixed(1)}%
-									</div>
-									{truck.destination && (
-										<div style={{ fontSize: '0.9em', marginBottom: 2 }}>
-											🎯 {truck.destination}
-										</div>
-									)}
-									<div style={{ fontSize: '0.9em', color: statusInfo.color, fontWeight: 600 }}>
-										{statusInfo.icon} {truck.location.speed.toFixed(0)} км/ч
-									</div>
-								</div>
-							)}
-						</div>
-					)
-				})}
-
-				{/* Легенда */}
-				<div style={{
-					position: 'absolute',
-					bottom: 10,
-					right: 10,
-					background: 'white',
-					padding: 12,
-					borderRadius: 8,
-					boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-					minWidth: 150
-				}}>
-					<div style={{ fontWeight: 600, marginBottom: 8, color: 'var(--gpn-blue)' }}>
-						Статусы
-					</div>
-					{Object.entries(STATUS_NAMES).map(([status, info]) => (
-						<div key={status} style={{ 
-							display: 'flex', 
-							alignItems: 'center', 
-							gap: 8, 
-							marginBottom: 4,
-							fontSize: '0.85em'
-						}}>
-							<div style={{
-								width: 12,
-								height: 12,
-								background: info.color,
-								borderRadius: '50%'
-							}} />
-							<span>{info[currentLang]}</span>
-						</div>
-					))}
-				</div>
-			</div>
-		)
-	}
 
 	// Автоматически переключаемся в компактный режим если слишком много машин
 	const totalVehicles = Object.values(groups).reduce((sum, arr) => sum + arr.length, 0)
@@ -375,8 +212,8 @@ export default function ProcessPage() {
 				</div>
 			</div>
 
-			{/* Статистика автопарка */}
-			{fleetStats && (
+			{/* Статистика автопарка показываем только в режиме карты, чтобы не дублировать подписи */}
+			{fleetStats && viewMode === 'map' && (
 				<div style={{ 
 					display: 'grid', 
 					gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', 
@@ -408,7 +245,13 @@ export default function ProcessPage() {
 			{/* Основной контент */}
 			{viewMode === 'map' ? (
 				<div>
-					{renderMap()}
+					<div style={{ height: '650px', border: '2px solid var(--gpn-blue)', borderRadius: 8, overflow: 'hidden' }}>
+						<RealMap 
+							trucks={trucks} 
+							selectedTruck={selectedTruck} 
+							onTruckClick={(t) => setSelectedTruck(t)} 
+						/>
+					</div>
 					{/* Список грузовиков под картой */}
 					<div style={{ marginTop: 20 }}>
 						<h3 style={{ color: 'var(--gpn-blue)', marginBottom: 12 }}>
@@ -577,6 +420,22 @@ export default function ProcessPage() {
 				@keyframes pulse {
 					0%, 100% { transform: translate(-50%, -50%) scale(1); }
 					50% { transform: translate(-50%, -50%) scale(1.1); }
+				}
+				
+				@keyframes spin {
+					0% { transform: rotate(0deg); }
+					100% { transform: rotate(360deg); }
+				}
+				
+				@keyframes float {
+					0%, 100% { transform: translateY(0px); }
+					50% { transform: translateY(-3px); }
+				}
+				
+				@keyframes flow {
+					0% { opacity: 0.6; }
+					50% { opacity: 0.9; }
+					100% { opacity: 0.6; }
 				}
 			`}</style>
 		</div>

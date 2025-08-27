@@ -8,6 +8,7 @@ from app.core.db import SessionLocal
 from app.core.logging import get_logger
 from app.core.websocket import websocket_manager, safe_websocket_send
 from app.models import Shipment, Stage
+from app.services.process_sync import process_sync_service
 
 logger = get_logger(__name__)
 try:
@@ -24,26 +25,32 @@ import cv2  # type: ignore
 router = APIRouter()
 
 
-def _snapshot() -> dict:
+async def _snapshot() -> dict:
+    """Получение снимка процесса из синхронизированных данных"""
     try:
-        with SessionLocal() as db:  # type: Session
-            rows = db.query(Shipment).all()
-            grouped = {s.value: [] for s in Stage}
-            for shipment in rows:
-                grouped[shipment.stage.value].append({
-                    "id": shipment.id,
-                    "terminal_id": shipment.terminal_id,
-                    "vehicle_plate": shipment.vehicle_plate,
-                    "product": shipment.product,
-                    "stage": shipment.stage.value,
-                    "created_at": shipment.created_at.isoformat() if shipment.created_at else None,
-                    "updated_at": shipment.updated_at.isoformat() if shipment.updated_at else None,
-                })
-            return {"stages": grouped}
+        # Используем синхронизированные данные процесса
+        if process_sync_service.is_syncing:
+            return {"stages": await process_sync_service.get_process_data()}
+        else:
+            # Fallback на базу данных если синхронизация не активна
+            with SessionLocal() as db:  # type: Session
+                rows = db.query(Shipment).all()
+                grouped = {s.value: [] for s in Stage}
+                for shipment in rows:
+                    grouped[shipment.stage.value].append({
+                        "id": shipment.id,
+                        "terminal_id": shipment.terminal_id,
+                        "vehicle_plate": shipment.vehicle_plate,
+                        "product": shipment.product,
+                        "stage": shipment.stage.value,
+                        "created_at": shipment.created_at.isoformat() if shipment.created_at else None,
+                        "updated_at": shipment.updated_at.isoformat() if shipment.updated_at else None,
+                    })
+                return {"stages": grouped}
     except Exception as e:
         import logging
-        logging.error(f"Database snapshot error: {e}")
-        # Return empty structure on DB error
+        logging.error(f"Snapshot error: {e}")
+        # Return empty structure on error
         return {"stages": {s.value: [] for s in Stage}}
 
 
@@ -57,7 +64,7 @@ async def process_ws(ws: WebSocket) -> None:
     async with websocket_manager.connection_context(ws):
         try:
             while not websocket_manager.is_shutting_down:
-                data = _snapshot()
+                data = await _snapshot()
                 success = await safe_websocket_send(ws, data)
                 if not success:
                     break
